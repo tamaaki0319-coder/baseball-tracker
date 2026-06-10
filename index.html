@@ -1,0 +1,967 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>プロ野球観戦記録</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #f5f7f6;
+      --panel: #ffffff;
+      --ink: #15201c;
+      --muted: #66736d;
+      --line: #dce4df;
+      --accent: #0f766e;
+      --accent-2: #e85d3f;
+      --accent-soft: #e4f4f2;
+      --gold: #b98221;
+      --shadow: 0 10px 28px rgba(18, 38, 32, .08);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background:
+        linear-gradient(180deg, rgba(15, 118, 110, .08), transparent 260px),
+        var(--bg);
+      color: var(--ink);
+    }
+
+    button,
+    input,
+    select {
+      font: inherit;
+    }
+
+    button {
+      border: 0;
+      cursor: pointer;
+    }
+
+    .app {
+      width: min(1120px, 100%);
+      margin: 0 auto;
+      padding: 18px;
+    }
+
+    header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      margin: 8px 0 18px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(26px, 7vw, 44px);
+      letter-spacing: 0;
+      line-height: 1.05;
+    }
+
+    .subtitle {
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .backup-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .ghost,
+    .danger {
+      min-height: 40px;
+      border-radius: 8px;
+      padding: 0 12px;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      color: var(--ink);
+      box-shadow: 0 3px 10px rgba(18, 38, 32, .04);
+    }
+
+    .danger {
+      color: #b02f1e;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: minmax(320px, 420px) 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+
+    section,
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+    }
+
+    section {
+      padding: 16px;
+    }
+
+    .section-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    h2 {
+      margin: 0;
+      font-size: 18px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    label {
+      display: grid;
+      gap: 6px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    label.full {
+      grid-column: 1 / -1;
+    }
+
+    input,
+    select {
+      width: 100%;
+      min-height: 44px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 9px 10px;
+      background: #fbfcfb;
+      color: var(--ink);
+      outline: none;
+    }
+
+    input:focus,
+    select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    .score-row {
+      grid-column: 1 / -1;
+      display: grid;
+      grid-template-columns: 1fr 44px 1fr;
+      gap: 10px;
+      align-items: end;
+    }
+
+    .score-sep {
+      height: 44px;
+      display: grid;
+      place-items: center;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .primary {
+      width: 100%;
+      min-height: 48px;
+      margin-top: 14px;
+      border-radius: 8px;
+      background: var(--accent);
+      color: white;
+      font-weight: 700;
+      box-shadow: 0 10px 20px rgba(15, 118, 110, .2);
+    }
+
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .metric {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 14px;
+      min-height: 86px;
+      box-shadow: var(--shadow);
+    }
+
+    .metric span {
+      display: block;
+      color: var(--muted);
+      font-size: 12px;
+      margin-bottom: 8px;
+    }
+
+    .metric strong {
+      font-size: clamp(22px, 6vw, 32px);
+      line-height: 1;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 6px;
+      padding: 4px;
+      background: #e8eeeb;
+      border-radius: 8px;
+      margin-bottom: 14px;
+      overflow-x: auto;
+    }
+
+    .tab {
+      flex: 1;
+      min-width: 88px;
+      min-height: 38px;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--muted);
+      font-weight: 700;
+    }
+
+    .tab.active {
+      background: var(--panel);
+      color: var(--ink);
+      box-shadow: 0 2px 8px rgba(18, 38, 32, .06);
+    }
+
+    .panel {
+      display: none;
+    }
+
+    .panel.active {
+      display: block;
+    }
+
+    .filters {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .record-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .record {
+      padding: 13px;
+    }
+
+    .record-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: flex-start;
+    }
+
+    .date {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .match {
+      margin-top: 4px;
+      font-weight: 800;
+      line-height: 1.3;
+    }
+
+    .place {
+      color: var(--muted);
+      font-size: 13px;
+      margin-top: 6px;
+    }
+
+    .score {
+      font-size: 22px;
+      font-weight: 800;
+      text-align: right;
+      white-space: nowrap;
+    }
+
+    .badge {
+      display: inline-grid;
+      place-items: center;
+      min-width: 48px;
+      height: 28px;
+      padding: 0 10px;
+      border-radius: 999px;
+      font-weight: 800;
+      font-size: 13px;
+      margin-top: 6px;
+    }
+
+    .win {
+      background: #e9f7ed;
+      color: #196c35;
+    }
+
+    .loss {
+      background: #fdece8;
+      color: #a63624;
+    }
+
+    .draw {
+      background: #f4f0e5;
+      color: #7c5c14;
+    }
+
+    .record-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .small {
+      min-height: 34px;
+      border-radius: 7px;
+      padding: 0 10px;
+      background: #f3f6f4;
+      border: 1px solid var(--line);
+      color: var(--ink);
+      font-size: 13px;
+    }
+
+    .delete {
+      color: #b02f1e;
+    }
+
+    .empty {
+      padding: 28px 16px;
+      border: 1px dashed #c7d3ce;
+      border-radius: 8px;
+      text-align: center;
+      color: var(--muted);
+      background: #fbfcfb;
+    }
+
+    .stadium-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(142px, 1fr));
+      gap: 10px;
+    }
+
+    .stamp {
+      min-height: 92px;
+      padding: 12px;
+      border-radius: 8px;
+      border: 1px dashed #c5d0cb;
+      background: #fbfcfb;
+      display: grid;
+      align-content: space-between;
+      gap: 8px;
+    }
+
+    .stamp.visited {
+      border-style: solid;
+      border-color: rgba(15, 118, 110, .45);
+      background: var(--accent-soft);
+    }
+
+    .stamp-name {
+      font-weight: 800;
+      line-height: 1.25;
+    }
+
+    .stamp-count {
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 560px;
+      background: var(--panel);
+    }
+
+    th,
+    td {
+      padding: 11px 10px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      white-space: nowrap;
+    }
+
+    th {
+      color: var(--muted);
+      font-size: 12px;
+      background: #f7f9f8;
+    }
+
+    tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .rate-bar {
+      height: 8px;
+      width: 86px;
+      border-radius: 999px;
+      background: #e7ece9;
+      overflow: hidden;
+    }
+
+    .rate-bar i {
+      display: block;
+      height: 100%;
+      background: var(--accent);
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 18px;
+      transform: translateX(-50%) translateY(80px);
+      opacity: 0;
+      transition: .25s ease;
+      background: #15201c;
+      color: white;
+      padding: 10px 14px;
+      border-radius: 8px;
+      box-shadow: var(--shadow);
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media (max-width: 860px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+
+      .summary {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 560px) {
+      .app {
+        padding: 14px;
+      }
+
+      header {
+        display: block;
+      }
+
+      .backup-actions {
+        justify-content: flex-start;
+        margin-top: 14px;
+      }
+
+      .form-grid,
+      .filters {
+        grid-template-columns: 1fr;
+      }
+
+      .score-row {
+        grid-template-columns: 1fr 30px 1fr;
+      }
+
+      .summary {
+        gap: 8px;
+      }
+
+      .metric {
+        padding: 12px;
+        min-height: 78px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div>
+        <h1>プロ野球観戦記録</h1>
+        <p class="subtitle">観戦日、球場、対戦カード、スコアを記録。勝敗と勝率は自動で集計します。</p>
+      </div>
+      <div class="backup-actions">
+        <button class="ghost" id="exportBtn" type="button">JSON保存</button>
+        <button class="danger" id="clearBtn" type="button">全削除</button>
+      </div>
+    </header>
+
+    <div class="summary" aria-label="集計">
+      <div class="metric"><span>観戦数</span><strong id="totalCount">0</strong></div>
+      <div class="metric"><span>勝敗</span><strong id="recordLine">0勝0敗</strong></div>
+      <div class="metric"><span>勝率</span><strong id="winRate">.000</strong></div>
+      <div class="metric"><span>訪問球場</span><strong id="stadiumProgress">0/12</strong></div>
+    </div>
+
+    <main class="grid">
+      <section aria-labelledby="formTitle">
+        <div class="section-title">
+          <h2 id="formTitle">観戦日登録</h2>
+          <button class="small" id="cancelEditBtn" type="button" hidden>編集をやめる</button>
+        </div>
+        <form id="watchForm">
+          <div class="form-grid">
+            <label>
+              観戦日
+              <input id="date" type="date" required>
+            </label>
+            <label>
+              球場
+              <input id="stadium" list="stadiumList" placeholder="例: 甲子園" required>
+            </label>
+            <label>
+              応援チーム
+              <input id="myTeam" list="teamList" placeholder="例: 阪神" required>
+            </label>
+            <label>
+              相手チーム
+              <input id="opponent" list="teamList" placeholder="例: 巨人" required>
+            </label>
+            <div class="score-row">
+              <label>
+                応援チーム得点
+                <input id="myScore" type="number" min="0" inputmode="numeric" required>
+              </label>
+              <div class="score-sep">-</div>
+              <label>
+                相手得点
+                <input id="opponentScore" type="number" min="0" inputmode="numeric" required>
+              </label>
+            </div>
+            <label class="full">
+              メモ
+              <input id="memo" type="text" placeholder="例: 延長サヨナラ、初観戦など">
+            </label>
+          </div>
+          <button class="primary" id="submitBtn" type="submit">記録する</button>
+        </form>
+      </section>
+
+      <section aria-label="記録と集計">
+        <div class="tabs" role="tablist">
+          <button class="tab active" type="button" data-tab="records">記録</button>
+          <button class="tab" type="button" data-tab="stamps">スタンプ</button>
+          <button class="tab" type="button" data-tab="stats">球場別成績</button>
+        </div>
+
+        <div class="panel active" id="records">
+          <div class="filters">
+            <label>
+              球場で絞り込み
+              <select id="stadiumFilter">
+                <option value="">すべて</option>
+              </select>
+            </label>
+            <label>
+              チームで絞り込み
+              <select id="teamFilter">
+                <option value="">すべて</option>
+              </select>
+            </label>
+          </div>
+          <div class="record-list" id="recordList"></div>
+        </div>
+
+        <div class="panel" id="stamps">
+          <div class="section-title">
+            <h2>球場スタンプラリー</h2>
+            <span class="subtitle" id="stampHint"></span>
+          </div>
+          <div class="stadium-grid" id="stampGrid"></div>
+        </div>
+
+        <div class="panel" id="stats">
+          <div class="section-title">
+            <h2>球場別成績表示</h2>
+          </div>
+          <div id="stadiumStats"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <datalist id="stadiumList"></datalist>
+  <datalist id="teamList"></datalist>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const STORAGE_KEY = 'npb-watch-records-v1';
+    const npbStadiums = [
+      'エスコンフィールドHOKKAIDO',
+      '楽天モバイルパーク宮城',
+      'ベルーナドーム',
+      'ZOZOマリンスタジアム',
+      '東京ドーム',
+      '明治神宮野球場',
+      '横浜スタジアム',
+      'バンテリンドーム ナゴヤ',
+      '京セラドーム大阪',
+      '甲子園',
+      'MAZDA Zoom-Zoom スタジアム広島',
+      'みずほPayPayドーム福岡'
+    ];
+    const teams = [
+      '阪神', '広島', 'DeNA', '巨人', 'ヤクルト', '中日',
+      'オリックス', 'ロッテ', 'ソフトバンク', '楽天', '西武', '日本ハム'
+    ];
+
+    const els = {
+      form: document.querySelector('#watchForm'),
+      date: document.querySelector('#date'),
+      stadium: document.querySelector('#stadium'),
+      myTeam: document.querySelector('#myTeam'),
+      opponent: document.querySelector('#opponent'),
+      myScore: document.querySelector('#myScore'),
+      opponentScore: document.querySelector('#opponentScore'),
+      memo: document.querySelector('#memo'),
+      submitBtn: document.querySelector('#submitBtn'),
+      cancelEditBtn: document.querySelector('#cancelEditBtn'),
+      recordList: document.querySelector('#recordList'),
+      stadiumFilter: document.querySelector('#stadiumFilter'),
+      teamFilter: document.querySelector('#teamFilter'),
+      totalCount: document.querySelector('#totalCount'),
+      recordLine: document.querySelector('#recordLine'),
+      winRate: document.querySelector('#winRate'),
+      stadiumProgress: document.querySelector('#stadiumProgress'),
+      stampGrid: document.querySelector('#stampGrid'),
+      stampHint: document.querySelector('#stampHint'),
+      stadiumStats: document.querySelector('#stadiumStats'),
+      toast: document.querySelector('#toast'),
+      clearBtn: document.querySelector('#clearBtn'),
+      exportBtn: document.querySelector('#exportBtn')
+    };
+
+    let records = loadRecords();
+    let editingId = null;
+
+    function loadRecords() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveRecords() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+    }
+
+    function resultFor(record) {
+      if (record.myScore > record.opponentScore) return 'win';
+      if (record.myScore < record.opponentScore) return 'loss';
+      return 'draw';
+    }
+
+    function resultLabel(result) {
+      return result === 'win' ? '勝ち' : result === 'loss' ? '負け' : '引分';
+    }
+
+    function formatRate(wins, losses) {
+      const games = wins + losses;
+      if (!games) return '.000';
+      return (wins / games).toFixed(3).replace(/^0/, '');
+    }
+
+    function unique(values) {
+      return [...new Set(values.filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ja'));
+    }
+
+    function normalize(value) {
+      return value.trim().replace(/\s+/g, ' ');
+    }
+
+    function seedOptions() {
+      document.querySelector('#stadiumList').innerHTML = unique([...npbStadiums, ...records.map(r => r.stadium)])
+        .map(name => `<option value="${escapeHtml(name)}"></option>`)
+        .join('');
+      document.querySelector('#teamList').innerHTML = unique([...teams, ...records.flatMap(r => [r.myTeam, r.opponent])])
+        .map(name => `<option value="${escapeHtml(name)}"></option>`)
+        .join('');
+    }
+
+    function renderFilters() {
+      const currentStadium = els.stadiumFilter.value;
+      const currentTeam = els.teamFilter.value;
+      const stadiums = unique(records.map(record => record.stadium));
+      const teamNames = unique(records.flatMap(record => [record.myTeam, record.opponent]));
+      els.stadiumFilter.innerHTML = '<option value="">すべて</option>' + stadiums.map(name => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`).join('');
+      els.teamFilter.innerHTML = '<option value="">すべて</option>' + teamNames.map(name => `<option value="${escapeHtml(name)}">${escapeHtml(name)}</option>`).join('');
+      els.stadiumFilter.value = stadiums.includes(currentStadium) ? currentStadium : '';
+      els.teamFilter.value = teamNames.includes(currentTeam) ? currentTeam : '';
+    }
+
+    function filteredRecords() {
+      return records
+        .filter(record => !els.stadiumFilter.value || record.stadium === els.stadiumFilter.value)
+        .filter(record => !els.teamFilter.value || record.myTeam === els.teamFilter.value || record.opponent === els.teamFilter.value)
+        .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt);
+    }
+
+    function renderRecords() {
+      const list = filteredRecords();
+      if (!list.length) {
+        els.recordList.innerHTML = `<div class="empty">${records.length ? '条件に合う記録がありません。' : '最初の観戦記録を登録してください。'}</div>`;
+        return;
+      }
+
+      els.recordList.innerHTML = list.map(record => {
+        const result = resultFor(record);
+        return `
+          <article class="card record">
+            <div class="record-top">
+              <div>
+                <div class="date">${escapeHtml(record.date)}</div>
+                <div class="match">${escapeHtml(record.myTeam)} vs ${escapeHtml(record.opponent)}</div>
+                <div class="place">${escapeHtml(record.stadium)}${record.memo ? ` / ${escapeHtml(record.memo)}` : ''}</div>
+              </div>
+              <div>
+                <div class="score">${record.myScore} - ${record.opponentScore}</div>
+                <div class="badge ${result}">${resultLabel(result)}</div>
+              </div>
+            </div>
+            <div class="record-actions">
+              <button class="small" type="button" data-edit="${record.id}">編集</button>
+              <button class="small delete" type="button" data-delete="${record.id}">削除</button>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function renderSummary() {
+      const wins = records.filter(record => resultFor(record) === 'win').length;
+      const losses = records.filter(record => resultFor(record) === 'loss').length;
+      const draws = records.filter(record => resultFor(record) === 'draw').length;
+      const visited = unique(records.map(record => record.stadium));
+      els.totalCount.textContent = records.length;
+      els.recordLine.textContent = `${wins}勝${losses}敗${draws ? `${draws}分` : ''}`;
+      els.winRate.textContent = formatRate(wins, losses);
+      els.stadiumProgress.textContent = `${visited.filter(name => npbStadiums.includes(name)).length}/${npbStadiums.length}`;
+    }
+
+    function renderStamps() {
+      const counts = records.reduce((map, record) => {
+        map[record.stadium] = (map[record.stadium] || 0) + 1;
+        return map;
+      }, {});
+      const customStadiums = unique(records.map(r => r.stadium)).filter(name => !npbStadiums.includes(name));
+      const allStadiums = [...npbStadiums, ...customStadiums];
+      const visitedCount = npbStadiums.filter(name => counts[name]).length;
+      els.stampHint.textContent = `${visitedCount}球場達成`;
+      els.stampGrid.innerHTML = allStadiums.map(name => {
+        const count = counts[name] || 0;
+        return `
+          <div class="stamp ${count ? 'visited' : ''}">
+            <div class="stamp-name">${count ? '済 ' : ''}${escapeHtml(name)}</div>
+            <div class="stamp-count">${count ? `${count}回観戦` : '未訪問'}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function stadiumStats() {
+      const map = new Map();
+      records.forEach(record => {
+        if (!map.has(record.stadium)) {
+          map.set(record.stadium, { stadium: record.stadium, total: 0, win: 0, loss: 0, draw: 0 });
+        }
+        const item = map.get(record.stadium);
+        item.total += 1;
+        item[resultFor(record)] += 1;
+      });
+      return [...map.values()].sort((a, b) => b.total - a.total || a.stadium.localeCompare(b.stadium, 'ja'));
+    }
+
+    function renderStats() {
+      const stats = stadiumStats();
+      if (!stats.length) {
+        els.stadiumStats.innerHTML = '<div class="empty">球場別成績は記録を追加すると表示されます。</div>';
+        return;
+      }
+      els.stadiumStats.innerHTML = `
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>球場</th>
+                <th>観戦</th>
+                <th>勝</th>
+                <th>敗</th>
+                <th>分</th>
+                <th>勝率</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              ${stats.map(item => {
+                const rate = formatRate(item.win, item.loss);
+                const width = item.win + item.loss ? Math.round((item.win / (item.win + item.loss)) * 100) : 0;
+                return `
+                  <tr>
+                    <td>${escapeHtml(item.stadium)}</td>
+                    <td>${item.total}</td>
+                    <td>${item.win}</td>
+                    <td>${item.loss}</td>
+                    <td>${item.draw}</td>
+                    <td>${rate}</td>
+                    <td><div class="rate-bar" aria-label="勝率 ${rate}"><i style="width:${width}%"></i></div></td>
+                  </tr>
+                `;
+              }).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+
+    function renderAll() {
+      seedOptions();
+      renderFilters();
+      renderSummary();
+      renderRecords();
+      renderStamps();
+      renderStats();
+    }
+
+    function escapeHtml(value) {
+      return String(value).replace(/[&<>"']/g, char => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+      })[char]);
+    }
+
+    function resetForm() {
+      editingId = null;
+      els.form.reset();
+      els.date.valueAsDate = new Date();
+      els.submitBtn.textContent = '記録する';
+      els.cancelEditBtn.hidden = true;
+    }
+
+    function showToast(message) {
+      els.toast.textContent = message;
+      els.toast.classList.add('show');
+      window.clearTimeout(showToast.timer);
+      showToast.timer = window.setTimeout(() => els.toast.classList.remove('show'), 1800);
+    }
+
+    els.form.addEventListener('submit', event => {
+      event.preventDefault();
+      const record = {
+        id: editingId || crypto.randomUUID(),
+        date: els.date.value,
+        stadium: normalize(els.stadium.value),
+        myTeam: normalize(els.myTeam.value),
+        opponent: normalize(els.opponent.value),
+        myScore: Number(els.myScore.value),
+        opponentScore: Number(els.opponentScore.value),
+        memo: normalize(els.memo.value),
+        createdAt: editingId ? records.find(item => item.id === editingId)?.createdAt || Date.now() : Date.now()
+      };
+
+      if (record.myTeam === record.opponent) {
+        showToast('対戦チームを分けてください');
+        return;
+      }
+
+      if (editingId) {
+        records = records.map(item => item.id === editingId ? record : item);
+        showToast('記録を更新しました');
+      } else {
+        records.push(record);
+        showToast('観戦記録を追加しました');
+      }
+
+      saveRecords();
+      resetForm();
+      renderAll();
+    });
+
+    els.recordList.addEventListener('click', event => {
+      const editId = event.target.dataset.edit;
+      const deleteId = event.target.dataset.delete;
+      if (editId) {
+        const record = records.find(item => item.id === editId);
+        if (!record) return;
+        editingId = editId;
+        els.date.value = record.date;
+        els.stadium.value = record.stadium;
+        els.myTeam.value = record.myTeam;
+        els.opponent.value = record.opponent;
+        els.myScore.value = record.myScore;
+        els.opponentScore.value = record.opponentScore;
+        els.memo.value = record.memo;
+        els.submitBtn.textContent = '更新する';
+        els.cancelEditBtn.hidden = false;
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+      if (deleteId && confirm('この観戦記録を削除しますか？')) {
+        records = records.filter(item => item.id !== deleteId);
+        saveRecords();
+        renderAll();
+        showToast('削除しました');
+      }
+    });
+
+    els.cancelEditBtn.addEventListener('click', resetForm);
+    els.stadiumFilter.addEventListener('change', renderRecords);
+    els.teamFilter.addEventListener('change', renderRecords);
+
+    document.querySelectorAll('.tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.tab').forEach(item => item.classList.toggle('active', item === tab));
+        document.querySelectorAll('.panel').forEach(panel => panel.classList.toggle('active', panel.id === tab.dataset.tab));
+      });
+    });
+
+    els.clearBtn.addEventListener('click', () => {
+      if (!records.length) return showToast('削除する記録がありません');
+      if (confirm('すべての観戦記録を削除しますか？')) {
+        records = [];
+        saveRecords();
+        resetForm();
+        renderAll();
+        showToast('すべて削除しました');
+      }
+    });
+
+    els.exportBtn.addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(records, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `baseball-watch-records-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    resetForm();
+    renderAll();
+  </script>
+</body>
+</html>
